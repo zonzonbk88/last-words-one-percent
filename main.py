@@ -11,13 +11,32 @@ import os
 LINE = "I lied about the 20 percent. There was never a 20 percent."
 
 
+def verify_entry(text: str) -> None:
+    """Check the entry against the bounty gate: UTF-8 text, 1-200
+    characters, not only whitespace. Raises ValueError on any failure.
+    """
+    if not 1 <= len(text) <= 200:
+        raise ValueError(f"entry is {len(text)} chars, gate is 1-200")
+    if not text.strip() or text.isspace():
+        raise ValueError("entry must not be blank or whitespace-only")
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"entry is not valid UTF-8: {exc}") from exc
+
+
 def main() -> None:
     line = LINE.strip()
-    assert 1 <= len(line) <= 200, f"line is {len(line)} chars, gate is 1-200"
-    assert line and not line.isspace()
+    verify_entry(line)
     os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as f:
+    path = "/output/entry.txt"
+    with open(path, "w", encoding="utf-8") as f:
         f.write(line + "\n")
+    with open(path, "r", encoding="utf-8") as f:
+        written = f.read()
+    verify_entry(written.strip())
+    if written != line + "\n":
+        raise ValueError("read-back does not match the entry line")
 
 
 if __name__ == "__main__":
